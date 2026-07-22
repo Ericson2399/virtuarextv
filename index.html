@@ -461,7 +461,8 @@ const state = {
 
 const PROXIES = [
   "https://corsproxy.io/?url=",
-  "https://api.allorigins.win/raw?url="
+  "https://api.allorigins.win/raw?url=",
+  "https://api.codetabs.com/v1/proxy?quest="
 ];
 
 /* =========================================================
@@ -474,27 +475,29 @@ function timeoutFetch(url, opts, ms){
     .finally(()=>clearTimeout(id));
 }
 
-async function robustFetchText(url){
+async function robustFetchText(url, onProgress){
   const attempts = [];
-  if(state.proxyPrefix) attempts.push(state.proxyPrefix + encodeURIComponent(url));
-  attempts.push(url);
-  for(const p of PROXIES) attempts.push(p + encodeURIComponent(url));
+  if(state.proxyPrefix) attempts.push({label:"tu proxy personalizado", url: state.proxyPrefix + encodeURIComponent(url)});
+  attempts.push({label:"conexión directa", url});
+  PROXIES.forEach((p,i)=> attempts.push({label:"proxy de respaldo "+(i+1), url: p + encodeURIComponent(url)}));
 
   let lastErr = null;
-  for(const attemptUrl of attempts){
+  for(let i=0;i<attempts.length;i++){
+    const {label, url:attemptUrl} = attempts[i];
+    if(onProgress) onProgress(label, i, attempts.length);
     try{
-      const res = await timeoutFetch(attemptUrl, {mode:"cors"}, 14000);
-      if(!res.ok) { lastErr = new Error("HTTP " + res.status); continue; }
+      const res = await timeoutFetch(attemptUrl, {mode:"cors"}, 20000);
+      if(!res.ok) { lastErr = new Error("HTTP " + res.status + " probando "+label); continue; }
       const text = await res.text();
-      if(!text || text.trim().length === 0){ lastErr = new Error("Respuesta vacía"); continue; }
+      if(!text || text.trim().length === 0){ lastErr = new Error("Respuesta vacía probando "+label); continue; }
       return text;
     }catch(e){ lastErr = e; }
   }
   throw lastErr || new Error("No se pudo conectar");
 }
 
-async function robustFetchJSON(url){
-  const text = await robustFetchText(url);
+async function robustFetchJSON(url, onProgress){
+  const text = await robustFetchText(url, onProgress);
   try{ return JSON.parse(text); }
   catch(e){ throw new Error("El servidor no devolvió datos válidos (¿usuario/contraseña incorrectos?)"); }
 }
@@ -776,7 +779,7 @@ document.getElementById("form-file").addEventListener("submit", async (e)=>{
 function friendlyError(err){
   const msg = (err && err.message) ? err.message : String(err);
   if(/incorrectos/i.test(msg)) return msg;
-  if(/abort|timeout/i.test(msg)) return "El servidor tardó demasiado en responder. Verifica la URL o inténtalo de nuevo.";
+  if(/abort|timeout/i.test(msg)) return "El servidor (y los proxies de respaldo) tardaron demasiado en responder. Puede que tu lista sea muy grande o que el servidor esté saturado. Intenta de nuevo, o define tu propio proxy en 'Opciones avanzadas' para mayor velocidad.";
   if(/failed to fetch|networkerror|load failed/i.test(msg)) return "No se pudo contactar con el servidor (posible bloqueo CORS o servidor caído). Se intentó también con proxies de respaldo. Puedes definir tu propio proxy en 'Opciones avanzadas'.";
   return msg || "Ocurrió un error inesperado al conectar.";
 }
@@ -786,7 +789,9 @@ async function connectWithProfile(profile, saveIt){
     const {kindsFound, cats, chans} = await xtreamLoadAll(profile);
     applyLoadedData(profile, kindsFound, cats, chans);
   } else if(profile.type === "m3u"){
-    const text = await robustFetchText(profile.url);
+    const text = await robustFetchText(profile.url, (label, i, total)=>{
+      toast("Paso "+(i+1)+"/"+total+": probando "+label+"...");
+    });
     const items = parseM3U(text);
     if(!items.length) throw new Error("La URL no devolvió una lista M3U válida.");
     const {cats, chans} = buildFromM3U(items);
