@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>VirtuaRex TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer onerror="window.__hlsFailed=true"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mpegts.js/1.7.3/mpegts.min.js" defer onerror="window.__mpegtsFailed=true"></script>
+<style>
+  :root{
+    --bg:#090a0d;
+    --bg-soft:#0d0f14;
+    --surface:#12141b;
+    --surface-2:#181b24;
+    --border:#242833;
+    --border-soft:#1b1e27;
+    --text:#eceef2;
+    --text-dim:#9298a6;
+    --text-faint:#5b6070;
+    --accent:#ffb020;
+    --accent-dim:#8a5f16;
+    --accent-2:#2fe0c0;
+    --danger:#ff5c5c;
+    --radius:12px;
+    --radius-sm:8px;
+    --display:'Space Grotesk',sans-serif;
+    --body:'Inter',sans-serif;
+    --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;background:var(--bg);color:var(--text);font-family:var(--body);
+    overflow:hidden;
+  }
+  ::selection{background:var(--accent);color:#111;}
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#2a2e3a;border-radius:8px;}
+  ::-webkit-scrollbar-thumb:hover{background:#3a3f4d;}
+  button{font-family:var(--body);cursor:pointer;}
+  input,select{font-family:var(--body);}
+
+  #app{height:100vh;display:flex;flex-direction:column;}
+
+  /* ---------- HEADER ---------- */
+  header{
+    height:60px;flex:0 0 60px;display:flex;align-items:center;gap:14px;
+    padding:0 18px;border-bottom:1px solid var(--border-soft);background:var(--bg-soft);
+    z-index:30;
+  }
+  .brand{display:flex;align-items:center;gap:10px;cursor:default;user-select:none;}
+  .brand-mark{
+    width:32px;height:32px;border-radius:8px;background:linear-gradient(155deg,var(--accent),#7a4e0c);
+    display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;
+    color:#111;font-size:16px;flex:0 0 32px;
+  }
+  .brand-name{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.2px;}
+  .brand-name b{color:var(--accent);font-weight:700;}
+  .rex-badge{
+    font-family:var(--mono);font-size:10px;color:var(--text-faint);border:1px solid var(--border);
+    padding:2px 6px;border-radius:5px;letter-spacing:.5px;
+  }
+  .header-spacer{flex:1;}
+  .live-pill{
+    display:none;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--text-dim);
+    border:1px solid var(--border);padding:5px 10px;border-radius:20px;max-width:280px;
+  }
+  .live-pill.show{display:flex;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--danger);flex:0 0 7px;animation:pulse 1.4s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+  .live-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .icon-btn{
+    background:transparent;border:1px solid var(--border);color:var(--text-dim);width:36px;height:36px;
+    border-radius:9px;display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .icon-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .text-btn{
+    background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 14px;
+    border-radius:9px;font-size:13px;font-weight:500;transition:.15s;
+  }
+  .text-btn:hover{border-color:var(--accent);}
+
+  /* ---------- LAYOUT ---------- */
+  #main{flex:1;display:flex;min-height:0;}
+  #sidebar{
+    width:340px;flex:0 0 340px;border-right:1px solid var(--border-soft);display:flex;flex-direction:column;
+    background:var(--bg-soft);min-height:0;
+  }
+  #stage{flex:1;display:flex;flex-direction:column;min-width:0;background:#000;}
+
+  .sidebar-top{padding:12px;border-bottom:1px solid var(--border-soft);display:flex;flex-direction:column;gap:10px;}
+  .search-box{position:relative;}
+  .search-box input{
+    width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);
+    padding:9px 12px 9px 34px;border-radius:9px;font-size:13px;outline:none;
+  }
+  .search-box input:focus{border-color:var(--accent);}
+  .search-box svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-faint);}
+  .kind-tabs{display:flex;gap:6px;}
+  .kind-tab{
+    flex:1;text-align:center;padding:7px 4px;border-radius:8px;background:var(--surface);
+    border:1px solid var(--border);font-size:12px;color:var(--text-dim);font-weight:600;
+  }
+  .kind-tab.active{background:var(--accent);color:#111;border-color:var(--accent);}
+
+  .cat-strip{
+    display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--border-soft);
+    flex:0 0 auto;
+  }
+  .cat-chip{
+    flex:0 0 auto;padding:6px 12px;border-radius:20px;background:var(--surface);border:1px solid var(--border);
+    font-size:12px;color:var(--text-dim);white-space:nowrap;
+  }
+  .cat-chip.active{background:var(--surface-2);color:var(--accent-2);border-color:var(--accent-2);}
+
+  #channel-list{flex:1;overflow-y:auto;padding:6px;}
+  .ch-row{
+    display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px;cursor:pointer;
+    border:1px solid transparent;
+  }
+  .ch-row:hover{background:var(--surface);}
+  .ch-row.active{background:var(--surface-2);border-color:var(--accent-dim);}
+  .ch-num{
+    font-family:var(--mono);font-weight:700;font-size:12px;color:var(--text-faint);width:30px;text-align:right;
+    flex:0 0 30px;
+  }
+  .ch-logo{
+    width:34px;height:34px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;flex:0 0 34px;overflow:hidden;
+    font-family:var(--display);font-size:13px;color:var(--text-dim);
+  }
+  .ch-logo img{width:100%;height:100%;object-fit:contain;}
+  .ch-name{font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fav-star{color:var(--text-faint);flex:0 0 auto;padding:4px;border-radius:6px;}
+  .fav-star:hover{color:var(--accent);}
+  .fav-star.active{color:var(--accent);}
+  .empty-hint{padding:30px 16px;text-align:center;color:var(--text-faint);font-size:13px;line-height:1.6;}
+
+  /* ---------- STAGE ---------- */
+  .player-wrap{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0;background:#000;}
+  video{width:100%;height:100%;background:#000;object-fit:contain;}
+  .player-idle{
+    display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--text-faint);text-align:center;
+    padding:20px;
+  }
+  .player-idle .big-mark{
+    width:64px;height:64px;border-radius:16px;background:var(--surface);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:26px;color:var(--accent);
+  }
+  .player-idle h2{font-family:var(--display);font-size:17px;color:var(--text-dim);font-weight:600;margin:0;}
+  .player-idle p{font-size:13px;max-width:340px;margin:0;line-height:1.6;}
+
+  .overlay-panel{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,6,9,.72);
+    backdrop-filter:blur(2px);
+  }
+  .overlay-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:26px;
+    max-width:380px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;
+  }
+  .spinner{
+    width:34px;height:34px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .overlay-card h3{font-family:var(--display);font-size:15px;margin:0;color:var(--text);}
+  .overlay-card p{font-size:12.5px;color:var(--text-dim);margin:0;line-height:1.6;}
+  .overlay-actions{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;justify-content:center;}
+
+  .player-title{
+    padding:10px 16px;border-top:1px solid var(--border-soft);display:flex;align-items:center;gap:10px;
+    background:var(--bg-soft);flex:0 0 auto;
+  }
+  .player-title .ch-logo{width:26px;height:26px;flex:0 0 26px;}
+  .player-title strong{font-size:13px;font-weight:600;}
+  .player-title .cat-label{font-size:11px;color:var(--text-faint);font-family:var(--mono);}
+
+  /* ---------- CONNECT OVERLAY ---------- */
+  #connect-screen{
+    position:fixed;inset:0;background:radial-gradient(circle at 20% 15%,#14161d,var(--bg) 60%);
+    z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;
+  }
+  .connect-box{
+    width:100%;max-width:460px;background:var(--surface);border:1px solid var(--border);border-radius:16px;
+    padding:28px;display:flex;flex-direction:column;gap:18px;
+  }
+  .connect-head{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;}
+  .connect-head .brand-mark{width:46px;height:46px;font-size:20px;border-radius:12px;}
+  .connect-head h1{font-family:var(--display);font-size:20px;margin:2px 0 0;}
+  .connect-head h1 b{color:var(--accent);}
+  .connect-head p{font-size:12.5px;color:var(--text-dim);margin:0;max-width:340px;line-height:1.6;}
+  .tabs{display:flex;gap:6px;background:var(--surface-2);padding:4px;border-radius:10px;}
+  .tab-btn{
+    flex:1;border:none;background:transparent;color:var(--text-dim);padding:8px 6px;border-radius:8px;
+    font-size:12.5px;font-weight:600;
+  }
+  .tab-btn.active{background:var(--accent);color:#111;}
+  .field{display:flex;flex-direction:column;gap:5px;}
+  .field label{font-size:11.5px;color:var(--text-faint);font-weight:600;letter-spacing:.3px;text-transform:uppercase;}
+  .field input{
+    background:var(--bg-soft);border:1px solid var(--border);color:var(--text);padding:10px 12px;
+    border-radius:9px;font-size:13.5px;outline:none;
+  }
+  .field input:focus{border-color:var(--accent);}
+  .field-row{display:flex;gap:10px;}
+  .field-row .field{flex:1;}
+  .primary-btn{
+    background:var(--accent);border:none;color:#111;padding:11px 16px;border-radius:9px;font-weight:700;
+    font-size:14px;letter-spacing:.2px;
+  }
+  .primary-btn:hover{filter:brightness(1.08);}
+  .primary-btn:disabled{opacity:.55;cursor:default;}
+  .form-panel{display:none;flex-direction:column;gap:12px;}
+  .form-panel.active{display:flex;}
+  .drop-file{
+    border:1.5px dashed var(--border);border-radius:10px;padding:22px 12px;text-align:center;color:var(--text-dim);
+    font-size:12.5px;cursor:pointer;
+  }
+  .drop-file:hover{border-color:var(--accent);}
+  .drop-file input{display:none;}
+  .saved-profiles{display:flex;flex-direction:column;gap:6px;}
+  .saved-profiles .lbl{font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.4px;font-weight:600;}
+  .profile-chip{
+    display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--bg-soft);
+    border:1px solid var(--border);font-size:12.5px;
+  }
+  .profile-chip b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+  .profile-chip .tiny-x{color:var(--text-faint);padding:2px 6px;border-radius:5px;}
+  .profile-chip .tiny-x:hover{color:var(--danger);}
+  .connect-error{
+    font-size:12px;color:var(--danger);background:rgba(255,92,92,.08);border:1px solid rgba(255,92,92,.25);
+    padding:9px 11px;border-radius:9px;display:none;line-height:1.5;
+  }
+  .connect-error.show{display:block;}
+  .adv-toggle{font-size:11.5px;color:var(--text-faint);text-decoration:underline;text-align:center;background:none;border:none;}
+  .adv-panel{display:none;flex-direction:column;gap:10px;padding-top:2px;}
+  .adv-panel.show{display:flex;}
+
+  /* ---------- TOASTS ---------- */
+  #toasts{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:8px;z-index:200;}
+  .toast{
+    background:var(--surface);border:1px solid var(--border);color:var(--text);padding:11px 14px;
+    border-radius:10px;font-size:12.5px;max-width:300px;box-shadow:0 6px 18px rgba(0,0,0,.4);
+  }
+  .toast.err{border-color:rgba(255,92,92,.4);}
+  .toast.ok{border-color:rgba(47,224,192,.4);}
+
+  /* ---------- MOBILE ---------- */
+  .mobile-toggle{display:none;}
+  @media (max-width:860px){
+    .brand-name{font-size:15px;}
+    .rex-badge{display:none;}
+    #sidebar{
+      position:fixed;top:60px;left:0;bottom:0;width:86vw;max-width:340px;z-index:40;
+      transform:translateX(-100%);transition:transform .2s ease;box-shadow:12px 0 30px rgba(0,0,0,.5);
+    }
+    #sidebar.open{transform:translateX(0);}
+    .mobile-toggle{display:flex;}
+    #sidebar-backdrop{
+      display:none;position:fixed;inset:60px 0 0 0;background:rgba(0,0,0,.5);z-index:35;
+    }
+    #sidebar-backdrop.show{display:block;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <button class="icon-btn mobile-toggle" id="btn-toggle-sidebar" title="Canales" aria-label="Canales">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-mark">V</div>
+      <div class="brand-name">Virtua<b>Rex</b> TV</div>
+      <div class="rex-badge">IPTV PLAYER</div>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="live-pill" id="live-pill"><span class="dot"></span><span id="live-pill-text"></span></div>
+    <button class="text-btn" id="btn-change-source">Cambiar fuente</button>
+    <button class="icon-btn" id="btn-settings" title="Ajustes" aria-label="Ajustes">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.14.36.5 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+  </header>
+
+  <div id="main">
+    <div id="sidebar-backdrop"></div>
+    <aside id="sidebar">
+      <div class="sidebar-top">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="search-input" type="text" placeholder="Buscar canal...">
+        </div>
+        <div class="kind-tabs" id="kind-tabs"></div>
+      </div>
+      <div class="cat-strip" id="cat-strip"></div>
+      <div id="channel-list"></div>
+    </aside>
+
+    <main id="stage">
+      <div class="player-wrap" id="player-wrap">
+        <video id="video" playsinline controls style="display:none;"></video>
+        <div class="player-idle" id="player-idle">
+          <div class="big-mark">▶</div>
+          <h2>Selecciona un canal para empezar</h2>
+          <p>Elige un canal, película o serie desde el panel lateral. La reproducción usará HLS o MPEG-TS automáticamente según el formato del canal.</p>
+        </div>
+        <div class="overlay-panel" id="overlay-panel" style="display:none;">
+          <div class="overlay-card" id="overlay-card"></div>
+        </div>
+      </div>
+      <div class="player-title" id="player-title" style="display:none;">
+        <div class="ch-logo" id="pt-logo"></div>
+        <div>
+          <div><strong id="pt-name"></strong></div>
+          <div class="cat-label" id="pt-cat"></div>
+        </div>
+        <div class="header-spacer"></div>
+        <button class="icon-btn" id="pt-fav" title="Favorito" aria-label="Favorito">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 17.3l-6.16 3.6 1.64-6.99-5.42-4.7 7.14-.6L12 2l2.8 6.61 7.14.6-5.42 4.7 1.64 6.99z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ---------- CONNECT SCREEN ---------- -->
+<div id="connect-screen">
+  <div class="connect-box">
+    <div class="connect-head">
+      <div class="brand-mark">V</div>
+      <h1>Virtua<b>Rex</b> TV</h1>
+      <p>Conecta tu lista M3U o tu servicio Xtream Codes para empezar a ver tus canales.</p>
+    </div>
+
+    <div class="saved-profiles" id="saved-profiles" style="display:none;">
+      <div class="lbl">Conexiones guardadas</div>
+      <div id="saved-profiles-list"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="xtream">Xtream Codes</button>
+      <button class="tab-btn" data-tab="m3u">URL M3U</button>
+      <button class="tab-btn" data-tab="file">Archivo local</button>
+    </div>
+
+    <div class="connect-error" id="connect-error"></div>
+
+    <form class="form-panel active" id="form-xtream" data-tab="xtream" novalidate>
+      <div class="field">
+        <label>Nombre de la lista (opcional)</label>
+        <input type="text" id="xt-name" placeholder="Ej: Mi lista principal" maxlength="60">
+      </div>
+      <div class="field">
+        <label>Servidor (URL)</label>
+        <input type="text" id="xt-host" placeholder="http://tuservidor.com:8080">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Usuario</label>
+          <input type="text" id="xt-user" placeholder="usuario">
+        </div>
+        <div class="field">
+          <label>Contraseña</label>
+          <input type="password" id="xt-pass" placeholder="contraseña">
+        </div>
+      </div>
+      <button type="submit" class="primary-btn" id="xt-submit">Conectar</button>
+    </form>
+
+    <form class="form-panel" id="form-m3u" data-tab="m3u" novalidate>
+      <div class="field">
+        <label>URL de la lista M3U</label>
+        <input type="text" id="m3u-url" placeholder="http://tuservidor.com/lista.m3u">
+      </div>
+      <button type="submit" class="primary-btn" id="m3u-submit">Cargar lista</button>
+    </form>
+
+    <form class="form-panel" id="form-file" data-tab="file">
+      <label class="drop-file" id="drop-file-label">
+        <div id="drop-file-text">Haz clic para elegir un archivo .m3u / .m3u8</div>
+        <input type="file" id="file-input" accept=".m3u,.m3u8,.txt">
+      </label>
+      <button type="submit" class="primary-btn" id="file-submit" disabled>Cargar archivo</button>
+    </form>
+
+    <button type="button" class="adv-toggle" id="adv-toggle">Opciones avanzadas (proxy CORS)</button>
+    <div class="adv-panel" id="adv-panel">
+      <div class="field">
+        <label>Proxy CORS personalizado (opcional)</label>
+        <input type="text" id="custom-proxy" placeholder="https://tu-proxy.com/?url=">
+      </div>
+      <p style="font-size:11.5px;color:var(--text-faint);line-height:1.6;margin:0;">
+        Si tu servidor Xtream/M3U no permite peticiones desde el navegador (CORS), VirtuaRex TV intentará automáticamente
+        con proxies públicos de respaldo. Para máxima fiabilidad, despliega tu propio proxy (por ejemplo un Cloudflare Worker)
+        y pégalo aquí.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   STORAGE HELPERS
+========================================================= */
+const hasStorage = () => (typeof window.storage !== "undefined");
+async function storeGet(key, fallback){
+  if(!hasStorage()) return fallback;
+  try{
+    const r = await window.storage.get(key, false);
+    return r ? JSON.parse(r.value) : fallback;
+  }catch(e){ return fallback; }
+}
+async function storeSet(key, value){
+  if(!hasStorage()) return;
+  try{ await window.storage.set(key, JSON.stringify(value), false); }catch(e){}
+}
+async function storeDelete(key){
+  if(!hasStorage()) return;
+  try{ await window.storage.delete(key, false); }catch(e){}
+}
+
+/* =========================================================
+   TOASTS
+========================================================= */
+function toast(msg, type){
+  const el = document.createElement("div");
+  el.className = "toast" + (type ? " " + type : "");
+  el.textContent = msg;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .3s"; setTimeout(()=>el.remove(),300); }, 4200);
+}
+
+/* =========================================================
+   STATE
+========================================================= */
+const state = {
+  profile: null,          // {id,type,name,host,user,pass,url}
+  kinds: [],              // ['live','movie','series'] o ['m3u']
+  activeKind: null,
+  categories: {},         // kind -> [{id,name}]
+  channels: {},           // kind -> {catId: [items]}
+  activeCategory: null,
+  search: "",
+  favorites: new Set(),
+  proxyPrefix: "",
+  current: null,          // canal actual
+  hls: null,
+  mpegts: null,
+  seriesCache: {}         // series_id -> episodios
+};
+
+const PROXIES = [
+  "https://corsproxy.io/?url=",
+  "https://api.allorigins.win/raw?url="
+];
+
+/* =========================================================
+   NETWORK: fetch con reintentos + fallback de proxy
+========================================================= */
+function timeoutFetch(url, opts, ms){
+  const controller = new AbortController();
+  const id = setTimeout(()=>controller.abort(), ms || 12000);
+  return fetch(url, Object.assign({}, opts, {signal: controller.signal}))
+    .finally(()=>clearTimeout(id));
+}
+
+async function robustFetchText(url){
+  const attempts = [];
+  if(state.proxyPrefix) attempts.push(state.proxyPrefix + encodeURIComponent(url));
+  attempts.push(url);
+  for(const p of PROXIES) attempts.push(p + encodeURIComponent(url));
+
+  let lastErr = null;
+  for(const attemptUrl of attempts){
+    try{
+      const res = await timeoutFetch(attemptUrl, {mode:"cors"}, 14000);
+      if(!res.ok) { lastErr = new Error("HTTP " + res.status); continue; }
+      const text = await res.text();
+      if(!text || text.trim().length === 0){ lastErr = new Error("Respuesta vacía"); continue; }
+      return text;
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error("No se pudo conectar");
+}
+
+async function robustFetchJSON(url){
+  const text = await robustFetchText(url);
+  try{ return JSON.parse(text); }
+  catch(e){ throw new Error("El servidor no devolvió datos válidos (¿usuario/contraseña incorrectos?)"); }
+}
+
+/* =========================================================
+   XTREAM API
+========================================================= */
+function normalizeHost(h){
+  h = h.trim();
+  if(!/^https?:\/\//i.test(h)) h = "http://" + h;
+  return h.replace(/\/+$/,"");
+}
+
+function xtreamApiUrl(base, user, pass, action, extra){
+  let url = base + "/player_api.php?username=" + encodeURIComponent(user) + "&password=" + encodeURIComponent(pass);
+  if(action) url += "&action=" + action;
+  if(extra) url += extra;
+  return url;
+}
+
+function xtreamStreamUrl(base, user, pass, kind, id, ext){
+  const seg = kind === "live" ? "live" : (kind === "movie" ? "movie" : "series");
+  return base + "/" + seg + "/" + encodeURIComponent(user) + "/" + encodeURIComponent(pass) + "/" + id + "." + (ext || (kind==="live"?"m3u8":"mp4"));
+}
+
+async function xtreamLoadAll(profile){
+  const {host:base, user, pass} = profile;
+
+  const auth = await robustFetchJSON(xtreamApiUrl(base,user,pass,"",""));
+  if(auth && auth.user_info && String(auth.user_info.auth) === "0"){
+    throw new Error("Usuario o contraseña incorrectos.");
+  }
+
+  const kindsFound = [];
+  const cats = {}, chans = {};
+
+  // LIVE
+  try{
+    const liveCats = await robustFetchJSON(xtreamApiUrl(base,user,pass,"get_live_categories",""));
+    if(Array.isArray(liveCats) && liveCats.length){
+      cats.live = liveCats.map(c=>({id:String(c.category_id), name:c.category_name}));
+      chans.live = {};
+      const liveStreams = await robustFetchJSON(xtreamApiUrl(base,user,pass,"get_live_streams",""));
+      (liveStreams||[]).forEach(s=>{
+        const cid = String(s.category_id);
+        if(!chans.live[cid]) chans.live[cid] = [];
+        chans.live[cid].push({
+          id:String(s.stream_id), name:s.name, logo:s.stream_icon||"",
+          num:s.num||"", ext:s.container_extension||"m3u8", kind:"live"
+        });
+      });
+      kindsFound.push("live");
+    }
+  }catch(e){ /* live no disponible */ }
+
+  // MOVIES
+  try{
+    const vodCats = await robustFetchJSON(xtreamApiUrl(base,user,pass,"get_vod_categories",""));
+    if(Array.isArray(vodCats) && vodCats.length){
+      cats.movie = vodCats.map(c=>({id:String(c.category_id), name:c.category_name}));
+      chans.movie = {};
+      const vodStreams = await robustFetchJSON(xtreamApiUrl(base,user,pass,"get_vod_streams",""));
+      (vodStreams||[]).forEach(s=>{
+        const cid = String(s.category_id);
+        if(!chans.movie[cid]) chans.movie[cid] = [];
+        chans.movie[cid].push({
+          id:String(s.stream_id), name:s.name, logo:s.stream_icon||"",
+          num:"", ext:s.container_extension||"mp4", kind:"movie"
+        });
+      });
+      kindsFound.push("movie");
+    }
+  }catch(e){ /* vod no disponible */ }
+
+  // SERIES
+  try{
+    const serCats = await robustFetchJSON(xtreamApiUrl(base,user,pass,"get_series_categories",""));
+    if(Array.isArray(serCats) && serCats.length){
+      cats.series = serCats.map(c=>({id:String(c.category_id), name:c.category_name}));
+      chans.series = {};
+      const serStreams = await robustFetchJSON(xtreamApiUrl(base,user,pass,"get_series",""));
+      (serStreams||[]).forEach(s=>{
+        const cid = String(s.category_id);
+        if(!chans.series[cid]) chans.series[cid] = [];
+        chans.series[cid].push({
+          id:String(s.series_id), name:s.name, logo:s.cover||"",
+          num:"", kind:"series", isSeries:true
+        });
+      });
+      kindsFound.push("series");
+    }
+  }catch(e){ /* series no disponible */ }
+
+  if(!kindsFound.length) throw new Error("La conexión funcionó, pero no se encontró contenido (canales, películas o series).");
+
+  return {kindsFound, cats, chans};
+}
+
+async function xtreamLoadSeriesEpisodes(profile, seriesId){
+  const {host:base, user, pass} = profile;
+  if(state.seriesCache[seriesId]) return state.seriesCache[seriesId];
+  const info = await robustFetchJSON(xtreamApiUrl(base,user,pass,"get_series_info","&series_id="+seriesId));
+  const episodes = [];
+  if(info && info.episodes){
+    Object.keys(info.episodes).forEach(season=>{
+      (info.episodes[season]||[]).forEach(ep=>{
+        episodes.push({
+          id: String(ep.id), name: "T"+season+" · E"+ep.episode_num+" — "+(ep.title||("Episodio "+ep.episode_num)),
+          logo: (info.info && info.info.cover) || "", num:"", kind:"series_ep",
+          ext: (ep.container_extension || "mp4")
+        });
+      });
+    });
+  }
+  state.seriesCache[seriesId] = episodes;
+  return episodes;
+}
+
+/* =========================================================
+   M3U PARSER
+========================================================= */
+function parseM3U(text){
+  const lines = text.split(/\r?\n/);
+  const items = [];
+  let current = null;
+  for(let raw of lines){
+    const line = raw.trim();
+    if(line.startsWith("#EXTINF")){
+      const attrs = {};
+      const attrRe = /([\w-]+)="([^"]*)"/g;
+      let m;
+      while((m = attrRe.exec(line))) attrs[m[1]] = m[2];
+      const name = line.split(",").pop().trim() || "Sin nombre";
+      current = {
+        name,
+        logo: attrs["tvg-logo"] || "",
+        group: attrs["group-title"] || "General"
+      };
+    } else if(line && !line.startsWith("#") && current){
+      current.url = line;
+      current.id = "m3u_" + items.length;
+      current.kind = "m3u";
+      current.num = "";
+      items.push(current);
+      current = null;
+    }
+  }
+  return items;
+}
+
+function buildFromM3U(items){
+  const cats = [];
+  const chans = {};
+  const seen = {};
+  items.forEach(it=>{
+    const key = it.group || "General";
+    if(!seen[key]){ seen[key]=true; cats.push({id:key,name:key}); chans[key]=[]; }
+    chans[key].push(it);
+  });
+  return {cats, chans};
+}
+
+/* =========================================================
+   CONNECT FLOW
+========================================================= */
+const connectScreen = document.getElementById("connect-screen");
+const connectError = document.getElementById("connect-error");
+
+function showConnectError(msg){
+  connectError.textContent = msg;
+  connectError.classList.add("show");
+}
+function clearConnectError(){
+  connectError.classList.remove("show");
+  connectError.textContent = "";
+}
+
+function openConnectScreen(){ connectScreen.style.display = "flex"; }
+function closeConnectScreen(){ connectScreen.style.display = "none"; }
+
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".form-panel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelector('.form-panel[data-tab="'+btn.dataset.tab+'"]').classList.add("active");
+    clearConnectError();
+  });
+});
+
+document.getElementById("adv-toggle").addEventListener("click", ()=>{
+  document.getElementById("adv-panel").classList.toggle("show");
+});
+document.getElementById("custom-proxy").addEventListener("input", (e)=>{
+  state.proxyPrefix = e.target.value.trim();
+});
+
+let pendingFile = null;
+document.getElementById("file-input").addEventListener("change", (e)=>{
+  const f = e.target.files[0];
+  pendingFile = f || null;
+  document.getElementById("drop-file-text").textContent = f ? f.name : "Haz clic para elegir un archivo .m3u / .m3u8";
+  document.getElementById("file-submit").disabled = !f;
+});
+
+function setBtnLoading(btn, loading, label){
+  btn.disabled = loading;
+  btn.textContent = loading ? "Conectando..." : label;
+}
+
+document.getElementById("form-xtream").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  clearConnectError();
+  const hostRaw = document.getElementById("xt-host").value.trim();
+  const user = document.getElementById("xt-user").value.trim();
+  const pass = document.getElementById("xt-pass").value;
+  const customName = document.getElementById("xt-name").value.trim();
+  if(!hostRaw || !user || !pass){
+    showConnectError("Completa servidor, usuario y contraseña antes de conectar.");
+    return;
+  }
+  const host = normalizeHost(hostRaw);
+  const btn = document.getElementById("xt-submit");
+  setBtnLoading(btn, true, "Conectar");
+  toast("Conectando con tu servidor, esto puede tardar unos segundos...");
+  try{
+    const displayName = customName || (user+" @ "+host.replace(/^https?:\/\//,""));
+    const profile = {id:"xt_"+Date.now(), type:"xtream", name:displayName, host, user, pass};
+    await connectWithProfile(profile, true);
+  }catch(err){
+    showConnectError(friendlyError(err));
+  }finally{
+    setBtnLoading(btn, false, "Conectar");
+  }
+});
+
+document.getElementById("form-m3u").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  clearConnectError();
+  const urlRaw = document.getElementById("m3u-url").value.trim();
+  if(!urlRaw){
+    showConnectError("Pega la URL de tu lista M3U antes de cargarla.");
+    return;
+  }
+  const url = /^https?:\/\//i.test(urlRaw) ? urlRaw : ("http://" + urlRaw);
+  const btn = document.getElementById("m3u-submit");
+  setBtnLoading(btn, true, "Cargar lista");
+  toast("Conectando con tu lista, esto puede tardar unos segundos...");
+  try{
+    const profile = {id:"m3u_"+Date.now(), type:"m3u", name:"Lista: "+url.split("/").pop(), url};
+    await connectWithProfile(profile, true);
+  }catch(err){
+    showConnectError(friendlyError(err));
+  }finally{
+    setBtnLoading(btn, false, "Cargar lista");
+  }
+});
+
+document.getElementById("form-file").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  clearConnectError();
+  if(!pendingFile) return;
+  const btn = document.getElementById("file-submit");
+  btn.disabled = true; btn.textContent = "Cargando...";
+  try{
+    const text = await pendingFile.text();
+    const items = parseM3U(text);
+    if(!items.length) throw new Error("El archivo no contiene canales válidos (formato #EXTM3U esperado).");
+    const {cats, chans} = buildFromM3U(items);
+    applyLoadedData({id:"file_"+Date.now(), type:"file", name:pendingFile.name}, ["m3u"], {m3u:cats}, {m3u:chans});
+    toast("Lista cargada: " + pendingFile.name, "ok");
+  }catch(err){
+    showConnectError(friendlyError(err));
+  }finally{
+    btn.disabled = false; btn.textContent = "Cargar archivo";
+  }
+});
+
+function friendlyError(err){
+  const msg = (err && err.message) ? err.message : String(err);
+  if(/incorrectos/i.test(msg)) return msg;
+  if(/abort|timeout/i.test(msg)) return "El servidor tardó demasiado en responder. Verifica la URL o inténtalo de nuevo.";
+  if(/failed to fetch|networkerror|load failed/i.test(msg)) return "No se pudo contactar con el servidor (posible bloqueo CORS o servidor caído). Se intentó también con proxies de respaldo. Puedes definir tu propio proxy en 'Opciones avanzadas'.";
+  return msg || "Ocurrió un error inesperado al conectar.";
+}
+
+async function connectWithProfile(profile, saveIt){
+  if(profile.type === "xtream"){
+    const {kindsFound, cats, chans} = await xtreamLoadAll(profile);
+    applyLoadedData(profile, kindsFound, cats, chans);
+  } else if(profile.type === "m3u"){
+    const text = await robustFetchText(profile.url);
+    const items = parseM3U(text);
+    if(!items.length) throw new Error("La URL no devolvió una lista M3U válida.");
+    const {cats, chans} = buildFromM3U(items);
+    applyLoadedData(profile, ["m3u"], {m3u:cats}, {m3u:chans});
+  }
+  if(saveIt) await saveProfile(profile);
+  toast("Conectado a " + profile.name, "ok");
+  const nameField = document.getElementById("xt-name");
+  if(nameField) nameField.value = "";
+}
+
+function applyLoadedData(profile, kinds, cats, chans){
+  state.profile = profile;
+  state.kinds = kinds;
+  state.categories = cats;
+  state.channels = chans;
+  state.activeKind = kinds[0];
+  state.activeCategory = (cats[kinds[0]] && cats[kinds[0]][0]) ? cats[kinds[0]][0].id : null;
+  state.search = "";
+  document.getElementById("search-input").value = "";
+  closeConnectScreen();
+  renderKindTabs();
+  renderCategoryStrip();
+  renderChannelList();
+  storeSet("virtuarex:lastProfile", profile).catch(()=>{});
+}
+
+/* =========================================================
+   PROFILES (persistencia)
+========================================================= */
+async function saveProfile(profile){
+  if(profile.type === "file") return; // no se puede persistir un File
+  const list = await storeGet("virtuarex:profiles", []);
+  const filtered = list.filter(p=>p.id !== profile.id && p.name !== profile.name);
+  filtered.unshift(profile);
+  await storeSet("virtuarex:profiles", filtered.slice(0,8));
+  renderSavedProfiles();
+}
+
+async function renderSavedProfiles(){
+  const list = await storeGet("virtuarex:profiles", []);
+  const wrap = document.getElementById("saved-profiles");
+  const ul = document.getElementById("saved-profiles-list");
+  ul.innerHTML = "";
+  if(!list.length){ wrap.style.display = "none"; return; }
+  wrap.style.display = "flex";
+  wrap.style.flexDirection = "column";
+  list.forEach(p=>{
+    const row = document.createElement("div");
+    row.className = "profile-chip";
+    row.innerHTML = '<b></b><span class="tiny-x" title="Eliminar">✕</span>';
+    row.querySelector("b").textContent = p.name;
+    row.querySelector("b").style.cursor = "pointer";
+    row.querySelector("b").addEventListener("click", async ()=>{
+      clearConnectError();
+      try{ await connectWithProfile(p, false); }
+      catch(err){ showConnectError(friendlyError(err)); }
+    });
+    row.querySelector(".tiny-x").addEventListener("click", async (ev)=>{
+      ev.stopPropagation();
+      const list2 = (await storeGet("virtuarex:profiles", [])).filter(x=>x.id !== p.id);
+      await storeSet("virtuarex:profiles", list2);
+      renderSavedProfiles();
+    });
+    ul.appendChild(row);
+  });
+}
+
+/* =========================================================
+   RENDER: TABS / CATEGORIAS / CANALES
+========================================================= */
+const KIND_LABELS = {live:"TV en vivo", movie:"Películas", series:"Series", m3u:"Canales"};
+
+function renderKindTabs(){
+  const wrap = document.getElementById("kind-tabs");
+  wrap.innerHTML = "";
+  if(state.kinds.length <= 1){ wrap.style.display = "none"; return; }
+  wrap.style.display = "flex";
+  state.kinds.forEach(k=>{
+    const btn = document.createElement("button");
+    btn.className = "kind-tab" + (k === state.activeKind ? " active" : "");
+    btn.textContent = KIND_LABELS[k] || k;
+    btn.addEventListener("click", ()=>{
+      state.activeKind = k;
+      state.activeCategory = (state.categories[k] && state.categories[k][0]) ? state.categories[k][0].id : null;
+      state.search = "";
+      document.getElementById("search-input").value = "";
+      renderKindTabs(); renderCategoryStrip(); renderChannelList();
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+function renderCategoryStrip(){
+  const wrap = document.getElementById("cat-strip");
+  wrap.innerHTML = "";
+  const cats = state.categories[state.activeKind] || [];
+  cats.forEach(c=>{
+    const chip = document.createElement("div");
+    chip.className = "cat-chip" + (c.id === state.activeCategory ? " active" : "");
+    chip.textContent = c.name;
+    chip.addEventListener("click", ()=>{
+      state.activeCategory = c.id;
+      renderCategoryStrip(); renderChannelList();
+    });
+    wrap.appendChild(chip);
+  });
+}
+
+function channelKey(item){
+  return (state.profile ? state.profile.id : "") + "::" + item.kind + "::" + item.id;
+}
+
+function renderChannelList(){
+  const wrap = document.getElementById("channel-list");
+  wrap.innerHTML = "";
+  let items = (state.channels[state.activeKind] && state.channels[state.activeKind][state.activeCategory]) || [];
+
+  if(state.search){
+    const q = state.search.toLowerCase();
+    // busca en TODAS las categorías del kind activo cuando hay texto
+    const all = [];
+    Object.values(state.channels[state.activeKind] || {}).forEach(arr=>all.push(...arr));
+    items = all.filter(it=>it.name.toLowerCase().includes(q));
+  }
+
+  if(!items.length){
+    wrap.innerHTML = '<div class="empty-hint">No hay canales aquí todavía.<br>Prueba otra categoría o revisa tu búsqueda.</div>';
+    return;
+  }
+
+  items.forEach((item, idx)=>{
+    const row = document.createElement("div");
+    row.className = "ch-row" + (state.current && state.current.id === item.id && state.current.kind === item.kind ? " active" : "");
+    const key = channelKey(item);
+    const isFav = state.favorites.has(key);
+
+    const initials = (item.name || "?").trim().slice(0,2).toUpperCase();
+    row.innerHTML =
+      '<div class="ch-num">'+(item.num || (idx+1))+'</div>'+
+      '<div class="ch-logo">'+(item.logo ? '<img src="'+item.logo+'" loading="lazy">' : initials)+'</div>'+
+      '<div class="ch-name"></div>'+
+      '<button class="fav-star'+(isFav?" active":"")+'" title="Favorito">'+
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="'+(isFav?"currentColor":"none")+'"><path d="M12 17.3l-6.16 3.6 1.64-6.99-5.42-4.7 7.14-.6L12 2l2.8 6.61 7.14.6-5.42 4.7 1.64 6.99z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>'+
+      '</button>';
+    row.querySelector(".ch-name").textContent = item.name;
+
+    const img = row.querySelector("img");
+    if(img) img.addEventListener("error", ()=>{ img.remove(); row.querySelector(".ch-logo").textContent = initials; });
+
+    row.querySelector(".fav-star").addEventListener("click",(ev)=>{
+      ev.stopPropagation();
+      toggleFavorite(item);
+      renderChannelList();
+    });
+
+    row.addEventListener("click", ()=> selectItem(item));
+    wrap.appendChild(row);
+  });
+}
+
+async function toggleFavorite(item){
+  const key = channelKey(item);
+  if(state.favorites.has(key)) state.favorites.delete(key);
+  else state.favorites.add(key);
+  await storeSet("virtuarex:favorites", Array.from(state.favorites));
+}
+
+document.getElementById("search-input").addEventListener("input", (e)=>{
+  state.search = e.target.value.trim();
+  renderChannelList();
+});
+
+/* =========================================================
+   SELECCIÓN DE ITEM (canal / película / serie)
+========================================================= */
+async function selectItem(item){
+  if(item.isSeries){
+    showOverlay("spinner", "Cargando episodios...", "");
+    try{
+      const episodes = await xtreamLoadSeriesEpisodes(state.profile, item.id);
+      hideOverlay();
+      if(!episodes.length){ toast("Esta serie no tiene episodios disponibles.", "err"); return; }
+      openEpisodePicker(item, episodes);
+    }catch(err){
+      hideOverlay();
+      toast(friendlyError(err), "err");
+    }
+    return;
+  }
+  playItem(item);
+}
+
+function openEpisodePicker(series, episodes){
+  const wrap = document.getElementById("channel-list");
+  wrap.innerHTML = "";
+  const back = document.createElement("div");
+  back.className = "ch-row";
+  back.innerHTML = '<div class="ch-num">←</div><div class="ch-logo">V</div><div class="ch-name">Volver a series</div>';
+  back.addEventListener("click", renderChannelList);
+  wrap.appendChild(back);
+
+  episodes.forEach((ep,idx)=>{
+    const row = document.createElement("div");
+    row.className = "ch-row";
+    row.innerHTML = '<div class="ch-num">'+(idx+1)+'</div><div class="ch-logo">'+(series.name||"?").slice(0,2).toUpperCase()+'</div><div class="ch-name"></div>';
+    row.querySelector(".ch-name").textContent = ep.name;
+    row.addEventListener("click", ()=> playItem(Object.assign({}, ep, {category:series.name})));
+    wrap.appendChild(row);
+  });
+}
+
+/* =========================================================
+   REPRODUCCIÓN
+========================================================= */
+const video = document.getElementById("video");
+const playerIdle = document.getElementById("player-idle");
+const overlayPanel = document.getElementById("overlay-panel");
+const overlayCard = document.getElementById("overlay-card");
+const playerTitle = document.getElementById("player-title");
+const livePill = document.getElementById("live-pill");
+const livePillText = document.getElementById("live-pill-text");
+
+function showOverlay(kind, title, msg, actions){
+  overlayPanel.style.display = "flex";
+  if(kind === "spinner"){
+    overlayCard.innerHTML = '<div class="spinner"></div><h3></h3><p></p>';
+  } else {
+    overlayCard.innerHTML = '<h3 style="color:var(--danger)"></h3><p></p><div class="overlay-actions" id="overlay-actions"></div>';
+  }
+  overlayCard.querySelector("h3").textContent = title;
+  overlayCard.querySelector("p").textContent = msg;
+  if(actions && overlayCard.querySelector("#overlay-actions")){
+    const box = overlayCard.querySelector("#overlay-actions");
+    actions.forEach(a=>{
+      const btn = document.createElement("button");
+      btn.className = a.primary ? "primary-btn" : "text-btn";
+      btn.textContent = a.label;
+      btn.addEventListener("click", a.onClick);
+      box.appendChild(btn);
+    });
+  }
+}
+function hideOverlay(){ overlayPanel.style.display = "none"; }
+
+function destroyPlayers(){
+  if(state.hls){ try{ state.hls.destroy(); }catch(e){} state.hls = null; }
+  if(state.mpegts){ try{ state.mpegts.destroy(); }catch(e){} state.mpegts = null; }
+  video.pause();
+  video.removeAttribute("src");
+  try{ video.load(); }catch(e){}
+}
+
+function buildUrl(item, useProxy){
+  let url;
+  if(item.kind === "m3u"){
+    url = item.url;
+  } else {
+    const p = state.profile;
+    const kind = item.kind === "series_ep" ? "series" : item.kind;
+    url = xtreamStreamUrl(p.host, p.user, p.pass, kind, item.id, item.ext);
+  }
+  if(useProxy){
+    const prefix = state.proxyPrefix || PROXIES[0];
+    return prefix + encodeURIComponent(url);
+  }
+  return url;
+}
+
+function playItem(item, opts){
+  opts = opts || {};
+  state.current = item;
+  destroyPlayers();
+
+  video.style.display = "block";
+  playerIdle.style.display = "none";
+  playerTitle.style.display = "flex";
+
+  document.getElementById("pt-name").textContent = item.name;
+  document.getElementById("pt-cat").textContent = KIND_LABELS[item.kind === "series_ep" ? "series" : item.kind] || "";
+  const logoBox = document.getElementById("pt-logo");
+  logoBox.innerHTML = item.logo ? '<img src="'+item.logo+'" style="width:100%;height:100%;object-fit:contain;">' : (item.name||"?").slice(0,2).toUpperCase();
+
+  const favBtn = document.getElementById("pt-fav");
+  const key = channelKey(item);
+  favBtn.classList.toggle("active", state.favorites.has(key));
+  favBtn.onclick = ()=>{ toggleFavorite(item).then(()=>favBtn.classList.toggle("active", state.favorites.has(key))); };
+
+  if(item.kind === "live"){
+    livePill.classList.add("show");
+    livePillText.textContent = item.name;
+  } else {
+    livePill.classList.remove("show");
+  }
+
+  showOverlay("spinner", "Cargando " + item.name + "...", "Conectando con la señal.");
+
+  const url = buildUrl(item, !!opts.useProxy);
+  attachSource(url, item, opts.attempt || 0);
+
+  renderChannelList();
+}
+
+function attachSource(url, item, attempt){
+  const isM3U8 = /\.m3u8($|\?)/i.test(url);
+  const isTS = /\.ts($|\?)/i.test(url);
+
+  let settled = false;
+  const onReady = ()=>{ if(settled) return; settled = true; hideOverlay(); };
+  const onFail = (reason)=> handlePlaybackError(item, attempt, reason);
+
+  const safetyTimer = setTimeout(()=>{ if(!settled) onFail("Tiempo de espera agotado al cargar el canal."); }, 16000);
+  const clearSafety = ()=>clearTimeout(safetyTimer);
+
+  video.oncanplay = ()=>{ clearSafety(); onReady(); video.play().catch(()=>{}); };
+  video.onerror = ()=>{ clearSafety(); if(!settled) onFail("El navegador no pudo decodificar la señal."); };
+
+  try{
+    if(isM3U8 && window.Hls && window.Hls.isSupported() && !window.__hlsFailed){
+      const hls = new Hls({maxBufferLength:30, enableWorker:true});
+      state.hls = hls;
+      hls.on(Hls.Events.ERROR, (evt, data)=>{
+        if(data.fatal){ clearSafety(); if(!settled) onFail(mapHlsError(data)); }
+      });
+      hls.on(Hls.Events.MANIFEST_PARSED, ()=>{ clearSafety(); onReady(); video.play().catch(()=>{}); });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+    } else if(isM3U8 && video.canPlayType("application/vnd.apple.mpegurl")){
+      video.src = url;
+    } else if((isTS || !isM3U8) && window.mpegts && window.mpegts.isSupported && window.mpegts.isSupported() && !window.__mpegtsFailed){
+      const player = mpegts.createPlayer({type:"mpegts", isLive: item.kind==="live", url});
+      state.mpegts = player;
+      player.on(mpegts.Events.ERROR, (type,detail)=>{ clearSafety(); if(!settled) onFail("Error MPEG-TS: "+type+" "+(detail||"")); });
+      player.attachMediaElement(video);
+      player.load();
+      player.play().then(()=>{ clearSafety(); onReady(); }).catch(()=>{});
+    } else {
+      video.src = url;
+    }
+  }catch(e){
+    clearSafety();
+    onFail(e && e.message ? e.message : String(e));
+  }
+}
+
+function mapHlsError(data){
+  if(data.type === "networkError") return "No se pudo descargar la señal (posible bloqueo CORS o servidor caído).";
+  if(data.type === "mediaError") return "Formato de vídeo/audio no compatible con este canal.";
+  return "Error de reproducción HLS.";
+}
+
+function handlePlaybackError(item, attempt, reason){
+  destroyPlayers();
+  video.style.display = "none";
+
+  const canRetryProxy = attempt < 1;
+  showOverlay("error", "No se pudo reproducir " + item.name, reason || "Ocurrió un problema al conectar con la señal.", [
+    {
+      label: "Reintentar", primary:false, onClick: ()=>{ video.style.display="block"; playItem(item, {attempt: attempt}); }
+    },
+    canRetryProxy ? {
+      label: "Probar con proxy CORS", primary:true, onClick: ()=>{ video.style.display="block"; playItem(item, {useProxy:true, attempt: attempt+1}); }
+    } : null,
+    {
+      label:"Copiar URL", primary:false, onClick: ()=>{
+        const url = buildUrl(item, false);
+        navigator.clipboard && navigator.clipboard.writeText(url);
+        toast("URL copiada al portapapeles", "ok");
+      }
+    }
+  ].filter(Boolean));
+
+  toast("Fallo al reproducir: " + item.name, "err");
+}
+
+/* =========================================================
+   HEADER / NAV
+========================================================= */
+document.getElementById("btn-change-source").addEventListener("click", ()=>{
+  clearConnectError();
+  openConnectScreen();
+});
+
+document.getElementById("btn-toggle-sidebar").addEventListener("click", ()=>{
+  document.getElementById("sidebar").classList.toggle("open");
+  document.getElementById("sidebar-backdrop").classList.toggle("show");
+});
+document.getElementById("sidebar-backdrop").addEventListener("click", ()=>{
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sidebar-backdrop").classList.remove("show");
+});
+
+document.getElementById("btn-settings").addEventListener("click", ()=>{
+  document.getElementById("adv-panel").classList.add("show");
+  openConnectScreen();
+  document.querySelector('.tab-btn[data-tab="m3u"]').click();
+});
+
+/* =========================================================
+   INIT
+========================================================= */
+async function init(){
+  state.favorites = new Set(await storeGet("virtuarex:favorites", []));
+  const savedProxy = await storeGet("virtuarex:settings", {});
+  if(savedProxy && savedProxy.proxy){
+    state.proxyPrefix = savedProxy.proxy;
+    document.getElementById("custom-proxy").value = savedProxy.proxy;
+  }
+  document.getElementById("custom-proxy").addEventListener("change", (e)=>{
+    storeSet("virtuarex:settings", {proxy: e.target.value.trim()});
+  });
+
+  await renderSavedProfiles();
+
+  const last = await storeGet("virtuarex:lastProfile", null);
+  if(last){
+    try{
+      await connectWithProfile(last, false);
+    }catch(e){
+      openConnectScreen();
+    }
+  } else {
+    openConnectScreen();
+  }
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
